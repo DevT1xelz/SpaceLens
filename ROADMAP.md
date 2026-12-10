@@ -1,19 +1,19 @@
-# Roadmap
+# План развития SpaceLens
 
-## Current release
+## Текущая версия
 
-- Parallel directory traversal
-- Folder overview treemap
-- Largest-file list
-- Developer and game cache heuristics
-- Optional duplicate scan using BLAKE3
-- Windows, Linux and macOS build workflow
+- Параллельный обход каталогов.
+- Древовидная карта распределения места по папкам первого уровня.
+- Список самых крупных файлов.
+- Эвристическое определение кэшей разработчиков и игровых кэшей.
+- Дополнительный поиск дубликатов с использованием BLAKE3.
+- Конфигурация автоматической сборки для Windows, Linux и macOS.
 
-## Planned
+## Запланировано
 
-- Interactive drill-down and breadcrumb navigation
-- User-configurable scan exclusions and file-size thresholds
-- Docker CLI integration for image and volume inventory
-- CSV and JSON report export
-- Persistent scan snapshots and change comparison
-- Native release packaging for each desktop platform
+- Интерактивный переход во вложенные папки и навигационная цепочка.
+- Настраиваемые пользователем исключения из сканирования и минимальные размеры файлов.
+- Интеграция с Docker CLI для просмотра образов и томов.
+- Экспорт отчётов в CSV и JSON.
+- Сохранение результатов сканирования и сравнение изменений между запусками.
+- Подготовка отдельных установочных пакетов для каждой настольной платформы.
