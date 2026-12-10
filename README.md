@@ -129,23 +129,6 @@ Treemap показывает папки первого уровня и пока 
 
 SpaceLens — анализатор. Он не удаляет, не перемещает, не переименовывает и не изменяет файлы. В текущей версии нет функции очистки. Перед удалением найденного файла проверь его назначение вручную средствами операционной системы.
 
-## Публикация на GitHub
-
-1. На GitHub создай пустой репозиторий `SpaceLens`.
-2. Не добавляй через форму GitHub README, License или `.gitignore`: они уже есть в проекте.
-3. В терминале из папки проекта выполни:
-
-```bash
-git init
-git add .
-git commit -m "Initial SpaceLens release"
-git branch -M main
-git remote add origin https://github.com/DevT1xelz/SpaceLens.git
-git push -u origin main
-```
-
-GitHub Actions будет собирать проект на Windows, Linux и macOS при push и pull request в `main`. Workflow проверяет сборку, но пока не публикует установщики и готовые бинарные релизы.
-
 ## Планы развития
 
 См. [ROADMAP.md](ROADMAP.md).
