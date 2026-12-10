@@ -9,6 +9,7 @@ on:
 
 jobs:
   build:
+    name: Build (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -16,27 +17,38 @@ jobs:
           - os: windows-latest
             qt_arch: win64_msvc2022_64
           - os: ubuntu-24.04
-            qt_arch: gcc_64
-          - os: macos-14
+            qt_arch: linux_gcc_64
+          - os: macos-15
             qt_arch: clang_64
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Test Rust engine
+      - name: Получить исходный код
+        uses: actions/checkout@v4
+
+      - name: Установить Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Проверить Rust-движок
         run: cargo test --manifest-path engine/Cargo.toml
-      - uses: jurplel/install-qt-action@v4
+
+      - name: Установить Qt 6
+        uses: jurplel/install-qt-action@v4
         id: qt
         with:
           version: '6.8.3'
           host: ${{ runner.os == 'Windows' && 'windows' || runner.os == 'macOS' && 'mac' || 'linux' }}
-          target: 'desktop'
+          target: desktop
           arch: ${{ matrix.qt_arch }}
           cache: true
-      - name: Install Linux dependencies
+
+      - name: Установить системные зависимости Linux
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libxkbcommon-dev libxcb-cursor0
-      - name: Configure
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libxkbcommon-dev libxcb-cursor0
+
+      - name: Настроить CMake
         run: cmake -S . -B build -DCMAKE_PREFIX_PATH="${{ steps.qt.outputs.qt-root-dir }}" -DCMAKE_BUILD_TYPE=Release
-      - name: Build
+
+      - name: Собрать SpaceLens
         run: cmake --build build --config Release --parallel
