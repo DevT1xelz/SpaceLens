@@ -1,92 +1,90 @@
 # SpaceLens
 
-**A fast, visual disk-usage explorer for developers and gamers.**
+**Визуальный анализатор дискового пространства для разработчиков и геймеров.**
 
-SpaceLens combines a parallel Rust filesystem scanner with a native C++ / Qt desktop interface. It turns a directory tree into a readable space map and surfaces large files, development caches, game shader caches and duplicate content.
+SpaceLens объединяет параллельный Rust-сканер файловой системы и нативный интерфейс на C++ / Qt. Приложение строит наглядную карту папок, показывает самые крупные файлы и помогает находить типовые кэши и дубликаты.
 
-[Русская версия](README.ru.md)
+## Возможности
 
-## What it does
+- Параллельный обход выбранной папки на Rust.
+- Treemap-карта крупнейших папок первого уровня.
+- Список самых больших файлов с открытием их расположения.
+- Умные фильтры: `node_modules`, отдельные кэши Maven, Gradle и Cargo, npm / pnpm / Yarn, доступные папки хранения Docker и игровые shader cache.
+- Отдельный поиск дубликатов: файлы от 4 МиБ сначала группируются по размеру, затем сравниваются по BLAKE3.
+- Отображение прогресса и количества файлов, которые не удалось прочитать.
+- Полностью локальная работа: без телеметрии, аккаунта, загрузки файлов в облако и автоматического удаления.
 
-- Scans a selected directory using a parallel Rust walker.
-- Builds a treemap from the largest first-level folders.
-- Lists the largest files and lets you open their containing folders.
-- Detects common storage hotspots: `node_modules`, Maven, Gradle and Cargo caches, npm / pnpm / Yarn caches, visible Docker storage folders and game shader caches.
-- Runs an optional duplicate pass. Files of at least 4 MiB are grouped by size first and then compared with BLAKE3.
-- Shows scan progress and reports entries that could not be read.
-- Works locally. No telemetry, account, cloud upload or automatic deletion.
+## Технологии
 
-## Stack
-
-| Layer | Technology |
+| Часть | Технологии |
 | --- | --- |
-| Filesystem engine | Rust, `ignore`, Rayon, BLAKE3, Serde |
-| Desktop interface | C++17, Qt Widgets |
-| Build system | CMake + Cargo |
+| Сканер | Rust, `ignore`, Rayon, BLAKE3, Serde |
+| Интерфейс | C++17, Qt Widgets |
+| Сборка | CMake + Cargo |
 
-## Requirements
+## Требования
 
-- Rust stable (1.80 or newer)
-- CMake 3.21 or newer
-- C++17 compiler
-- Qt 6.5 or newer, Widgets module
+- Rust stable 1.80 или новее
+- CMake 3.21 или новее
+- Компилятор с поддержкой C++17
+- Qt 6.5 или новее, модуль Widgets
 
-On Windows, use the MSVC 2022 x64 Qt kit and Visual Studio 2022 C++ build tools. On macOS, use Xcode Command Line Tools. On Linux, install your distribution's Qt 6 development package and a C++ toolchain.
+Для Windows нужен Qt kit **MSVC 2022 64-bit** и Visual Studio 2022 с компонентом **Desktop development with C++**. Для macOS — Xcode Command Line Tools. Для Linux — Qt 6 Widgets development package и C++ toolchain.
 
-## Build on Windows
+## Сборка на Windows
 
-1. Install [Rust](https://rustup.rs/).
-2. Install [CMake](https://cmake.org/download/) and Visual Studio 2022 with **Desktop development with C++**.
-3. Install Qt 6 using the [Qt Online Installer](https://www.qt.io/download-qt-installer-oss). Select a Qt 6.x **MSVC 2022 64-bit** kit and the Qt Widgets component.
-4. Open **x64 Native Tools Command Prompt for VS 2022** or a PowerShell where CMake, Cargo and the MSVC toolchain are available.
-5. Clone the repository and configure the Qt path:
+1. Установи [Rust](https://rustup.rs/).
+2. Установи [CMake](https://cmake.org/download/) и Visual Studio 2022 с компонентом **Разработка классических приложений на C++**.
+3. Через [Qt Online Installer](https://www.qt.io/download-qt-installer-oss) установи Qt 6 и комплект **MSVC 2022 64-bit** с модулем Qt Widgets.
+4. Открой x64 Native Tools Command Prompt for VS 2022 или PowerShell, в котором доступны Cargo, CMake и MSVC.
+5. Склонируй репозиторий и укажи путь к Qt:
 
 ```powershell
-git clone https://github.com/YOUR_USERNAME/SpaceLens.git
+git clone https://github.com/DevT1xelz/SpaceLens.git
 cd SpaceLens
 $env:CMAKE_PREFIX_PATH = "C:\Qt\6.8.3\msvc2022_64"
-.uild.ps1
+.\build.ps1
 ```
 
-Replace the example Qt path with the version and location installed on your machine. The executable and Rust engine are placed side by side in `build\bin\`.
+Путь `C:\Qt\6.8.3\msvc2022_64` — пример. Замени его на фактическую версию и расположение Qt. Готовые `SpaceLens.exe` и `space-engine.exe` появятся рядом в `build\bin\`.
 
-You can also run CMake directly:
+Альтернативная ручная сборка:
 
 ```powershell
 cmake -S . -B build -DCMAKE_PREFIX_PATH="$env:CMAKE_PREFIX_PATH" -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release --parallel
 ```
 
-To prepare a folder that can run on another Windows PC, run `windeployqt` from the same Qt kit:
+Чтобы подготовить папку для запуска на другом Windows-ПК, выполни `windeployqt` из папки установленного Qt:
 
 ```powershell
 windeployqt build\bin\SpaceLens.exe
 ```
 
-Keep `space-engine.exe` next to `SpaceLens.exe` after deployment.
+Файл `space-engine.exe` должен остаться рядом с `SpaceLens.exe`.
 
-## Build on Linux
+## Сборка на Linux
 
-Install Rust, CMake, a C++ compiler and Qt 6 Widgets development files. For Ubuntu/Debian:
+Для Ubuntu/Debian установи зависимости:
 
 ```bash
 sudo apt update
 sudo apt install build-essential cmake qt6-base-dev libgl1-mesa-dev
 ```
 
-Then build:
+Затем:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/SpaceLens.git
+git clone https://github.com/DevT1xelz/SpaceLens.git
 cd SpaceLens
 ./build.sh
 ```
 
-The executable and engine are placed in `build/bin/`.
+Результат будет в `build/bin/`.
 
-## Build on macOS
+## Сборка на macOS
 
-Install Xcode Command Line Tools, Rust, CMake and Qt 6. With Homebrew:
+Установи Xcode Command Line Tools, Rust, CMake и Qt 6. Через Homebrew:
 
 ```bash
 xcode-select --install
@@ -94,62 +92,64 @@ brew install rustup-init cmake qt
 rustup-init
 ```
 
-Then configure and build:
+Затем:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/SpaceLens.git
+git clone https://github.com/DevT1xelz/SpaceLens.git
 cd SpaceLens
 cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ```
 
-The executable and engine are placed in `build/bin/`.
+Результат будет в `build/bin/`.
 
-## Using the app
+## Использование
 
-1. Choose a folder or drive.
-2. Select **Scan folder** for a filesystem overview.
-3. Select a smart filter to inspect the largest examples found in that category.
-4. Use **Scan + duplicates** to compare candidate files by content hash.
-5. Double-click a file row to open its containing folder.
+1. Выбери папку или диск.
+2. Нажми **Scan folder** для обычного анализа.
+3. Выбери умный фильтр, чтобы увидеть крупнейшие найденные файлы соответствующей категории.
+4. Нажми **Scan + duplicates**, чтобы сравнить кандидатов по хешу содержимого.
+5. Дважды щёлкни по файлу, чтобы открыть папку, в которой он находится.
 
-The duplicate pass is intentionally separate: hashing reads the full contents of candidate files and can take noticeably longer on large or slow disks.
+Поиск дубликатов запускается отдельно: для проверки хеша нужно прочитать содержимое каждого файла-кандидата. На медленных дисках и больших файлах эта операция может занять заметное время.
 
-## Detection notes and limitations
+## Что важно знать
 
-SpaceLens identifies cache locations by path names. Detection is heuristic: custom cache locations can be missed, and similarly named folders can be classified as a cache.
+Категории определяются по именам папок и файлов. Это эвристика: нестандартные пути к кэшам могут не попасть в фильтры, а папки с похожими именами иногда могут быть классифицированы как кэш.
 
-Docker detection covers visible storage directories and files inside the scanned path. It does not query the Docker daemon, enumerate remote contexts or inspect a Docker Desktop virtual disk internally. To analyze a Docker data directory, that directory must be accessible to the current user and selected as the scan root.
+Docker-фильтр находит доступные папки и файлы хранения внутри выбранного пути. Текущая версия не обращается к Docker daemon, не перечисляет удалённые контексты и не разбирает виртуальный диск Docker Desktop изнутри. Данные Docker должны быть доступны текущему пользователю и находиться внутри сканируемого пути.
 
-The reported size is the sum of logical file lengths, not the exact number of filesystem allocation units in use. Hard links can therefore be counted more than once. Symbolic links are not followed. Hidden and Git-ignored files are included. Permission errors and files that disappear during a scan are skipped and counted where possible.
+Размер — сумма логических размеров файлов, а не точное количество занятых блоков файловой системы. Жёсткие ссылки могут учитываться несколько раз. Символические ссылки не обходятся. Скрытые и исключённые Git файлы учитываются. Ошибки доступа и файлы, исчезнувшие во время сканирования, пропускаются и по возможности учитываются в статистике.
 
-The first-level treemap is a high-level overview, not a full interactive directory drill-down yet. The largest-file and smart-filter lists are bounded to keep memory use predictable on very large scans.
+Treemap показывает папки первого уровня и пока не поддерживает интерактивный переход внутрь дерева. Списки крупных файлов ограничены по количеству элементов, чтобы не расходовать чрезмерно память на больших дисках.
 
-No scan duration is guaranteed. Results depend on device speed, directory count, file metadata latency, permissions, filesystem type and whether the location is local or network-mounted. Duplicate scanning adds file-content reads.
+Время сканирования не гарантируется: оно зависит от скорости накопителя, количества файлов и папок, прав доступа, типа файловой системы и сетевого расположения. Поиск дубликатов дополнительно читает содержимое файлов.
 
-## Safety
+## Безопасность
 
-SpaceLens is an analyzer. It does not delete, move, rename or modify scanned files. There is no cleanup action in the current version. Review any file manually before removing it with your operating system.
+SpaceLens — анализатор. Он не удаляет, не перемещает, не переименовывает и не изменяет файлы. В текущей версии нет функции очистки. Перед удалением найденного файла проверь его назначение вручную средствами операционной системы.
 
-## GitHub publishing
+## Публикация на GitHub
 
-Create an empty repository named `SpaceLens` on GitHub. Do not add a README, license or `.gitignore` from the GitHub form because this repository already contains them. From the project folder:
+1. На GitHub создай пустой репозиторий `SpaceLens`.
+2. Не добавляй через форму GitHub README, License или `.gitignore`: они уже есть в проекте.
+3. В терминале из папки проекта выполни:
 
 ```bash
 git init
 git add .
 git commit -m "Initial SpaceLens release"
 git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/SpaceLens.git
+git remote add origin https://github.com/DevT1xelz/SpaceLens.git
 git push -u origin main
 ```
 
-The GitHub Actions workflow builds the project on Windows, Linux and macOS for pushes and pull requests to `main`. It checks compilation; it does not publish signed installers or release binaries.
+GitHub Actions будет собирать проект на Windows, Linux и macOS при push и pull request в `main`. Workflow проверяет сборку, но пока не публикует установщики и готовые бинарные релизы.
 
-## Roadmap
+## Планы развития
 
-See [ROADMAP.md](ROADMAP.md) for planned work.
+См. [ROADMAP.md](ROADMAP.md).
 
-## License
+## Лицензия
 
-MIT. See [LICENSE](LICENSE).
+MIT. См. [LICENSE](LICENSE).
