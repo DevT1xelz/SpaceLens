@@ -9,16 +9,19 @@ on:
 
 jobs:
   build:
-    name: Build (${{ matrix.os }})
+    name: Сборка (${{ matrix.platform }})
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
+          - platform: Windows
+            os: windows-latest
             qt_arch: win64_msvc2022_64
-          - os: ubuntu-24.04
+          - platform: Linux
+            os: ubuntu-24.04
             qt_arch: linux_gcc_64
-          - os: macos-15
+          - platform: macOS (Intel)
+            os: macos-15-intel
             qt_arch: clang_64
     runs-on: ${{ matrix.os }}
     steps:
