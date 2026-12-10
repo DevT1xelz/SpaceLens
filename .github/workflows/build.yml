@@ -1,38 +1,66 @@
-name: build
+name: Сборка и публикация SpaceLens
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Тег существующего релиза, например v0.1.0-alpha.1"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
 
 jobs:
   build:
-    name: Сборка (${{ matrix.platform }})
+    name: Сборка — ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: Windows
+          - platform: Windows x64
             os: windows-latest
             qt_arch: win64_msvc2022_64
-          - platform: Linux
-            os: ubuntu-24.04
+            artifact: windows
+          - platform: Linux x64
+            os: ubuntu-22.04
             qt_arch: linux_gcc_64
-          - platform: macOS (Intel)
+            artifact: linux
+          - platform: macOS Intel
             os: macos-15-intel
             qt_arch: clang_64
-    runs-on: ${{ matrix.os }}
+            artifact: macos
+
     steps:
       - name: Получить исходный код
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
 
       - name: Установить Rust
         uses: dtolnay/rust-toolchain@stable
 
       - name: Проверить Rust-движок
         run: cargo test --manifest-path engine/Cargo.toml
+
+      - name: Установить системные зависимости Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build file libfuse2 \
+            libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+            libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1
 
       - name: Установить Qt 6
         uses: jurplel/install-qt-action@v4
@@ -44,14 +72,134 @@ jobs:
           arch: ${{ matrix.qt_arch }}
           cache: true
 
-      - name: Установить системные зависимости Linux
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgl1-mesa-dev libxkbcommon-dev libxcb-cursor0
-
       - name: Настроить CMake
         run: cmake -S . -B build -DCMAKE_PREFIX_PATH="${{ steps.qt.outputs.qt-root-dir }}" -DCMAKE_BUILD_TYPE=Release
 
       - name: Собрать SpaceLens
         run: cmake --build build --config Release --parallel
+
+      - name: Подготовить установщик Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          QT_ROOT: ${{ steps.qt.outputs.qt-root-dir }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:GITHUB_WORKSPACE 'dist\windows'
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item 'build\bin\SpaceLens.exe' $stage -Force
+          Copy-Item 'build\bin\space-engine.exe' $stage -Force
+          $windeployqt = Join-Path $env:QT_ROOT 'bin\windeployqt.exe'
+          & $windeployqt --release --compiler-runtime --no-translations --dir $stage (Join-Path $stage 'SpaceLens.exe')
+          if ($LASTEXITCODE -ne 0) { throw 'windeployqt завершился с ошибкой' }
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath 'dist\SpaceLens-windows-x64-portable.zip' -Force
+          choco install innosetup --yes --no-progress
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw 'Не найден компилятор Inno Setup' }
+          New-Item -ItemType Directory -Force -Path 'dist\installer' | Out-Null
+          & $iscc '/DAppVersion=0.1.0' 'packaging\windows\SpaceLens.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'Создание установщика Windows завершилось с ошибкой' }
+
+      - name: Подготовить AppImage Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          QT_ROOT: ${{ steps.qt.outputs.qt-root-dir }}
+        run: |
+          set -euo pipefail
+          mkdir -p AppDir/usr/bin dist
+          cp build/bin/SpaceLens AppDir/usr/bin/SpaceLens
+          cp build/bin/space-engine AppDir/usr/bin/space-engine
+          chmod +x AppDir/usr/bin/SpaceLens AppDir/usr/bin/space-engine
+          cp packaging/linux/SpaceLens.desktop AppDir/SpaceLens.desktop
+          curl -fL --retry 3 -o linuxdeploy-x86_64.AppImage \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -fL --retry 3 -o linuxdeploy-plugin-qt-x86_64.AppImage \
+            https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x linuxdeploy-x86_64.AppImage linuxdeploy-plugin-qt-x86_64.AppImage
+          export QMAKE="$QT_ROOT/bin/qmake"
+          export LD_LIBRARY_PATH="$QT_ROOT/lib:${LD_LIBRARY_PATH:-}"
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          ./linuxdeploy-x86_64.AppImage --appimage-extract-and-run \
+            --appdir AppDir \
+            --executable AppDir/usr/bin/SpaceLens \
+            --executable AppDir/usr/bin/space-engine \
+            --desktop-file AppDir/SpaceLens.desktop \
+            --icon-file packaging/linux/spacelens.png \
+            --plugin qt \
+            --output appimage
+          appimage_file="$(find . -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
+          test -n "$appimage_file"
+          mv "$appimage_file" dist/SpaceLens-linux-x64.AppImage
+          tar -czf dist/SpaceLens-linux-x64.tar.gz -C AppDir .
+
+      - name: Подготовить приложение macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          QT_ROOT: ${{ steps.qt.outputs.qt-root-dir }}
+        run: |
+          set -euo pipefail
+          app='dist/macos/SpaceLens.app'
+          mkdir -p "$app/Contents/MacOS"
+          cp build/bin/SpaceLens "$app/Contents/MacOS/SpaceLens"
+          cp build/bin/space-engine "$app/Contents/MacOS/space-engine"
+          cat > "$app/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key><string>SpaceLens</string>
+            <key>CFBundleIdentifier</key><string>io.github.devt1xelz.spacelens</string>
+            <key>CFBundleName</key><string>SpaceLens</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>0.1.0</string>
+            <key>CFBundleVersion</key><string>0.1.0</string>
+            <key>LSMinimumSystemVersion</key><string>12.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          chmod +x "$app/Contents/MacOS/SpaceLens" "$app/Contents/MacOS/space-engine"
+          macdeployqt "$app" -always-overwrite
+          hdiutil create -volname SpaceLens -srcfolder "$app" -ov -format UDZO dist/SpaceLens-macos-intel.dmg
+          ditto -c -k --sequesterRsrc --keepParent "$app" dist/SpaceLens-macos-intel.zip
+
+      - name: Загрузить готовые файлы сборки
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpaceLens-${{ matrix.artifact }}
+          path: |
+            dist/*.exe
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.tar.gz
+            dist/*.dmg
+            dist/installer/*.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  release:
+    name: Прикрепить файлы к GitHub-релизу
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Скачать сборки всех платформ
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Опубликовать файлы релиза
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          name: SpaceLens ${{ inputs.release_tag || github.ref_name }}
+          generate_release_notes: true
+          prerelease: ${{ contains(inputs.release_tag || github.ref_name, 'alpha') || contains(inputs.release_tag || github.ref_name, 'beta') || contains(inputs.release_tag || github.ref_name, 'rc') }}
+          files: release-assets/*
+          fail_on_unmatched_files: true

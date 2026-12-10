@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SpaceLens
+Comment=Визуальный анализатор дискового пространства
+Exec=SpaceLens
+Icon=spacelens
+Terminal=false
+Categories=Utility;System;
+StartupNotify=true
