@@ -1,37 +1,52 @@
-# Contributing
+# Участие в разработке SpaceLens
 
-## Development setup
+Спасибо за интерес к SpaceLens! Предложения, сообщения об ошибках и изменения исходного кода приветствуются.
 
-Install Rust stable, CMake 3.21+, a C++17 compiler and Qt 6.5+ with Widgets. Follow the platform build steps in [README.md](README.md) or [README.ru.md](README.ru.md).
+## Подготовка окружения для разработки
 
-## Before opening a pull request
+Установите Rust stable, CMake версии 3.21 или новее, компилятор с поддержкой C++17 и Qt 6.5 или новее с модулем Widgets.
 
-Run the Rust test suite:
+Инструкции по сборке для вашей операционной системы находятся в файлах [README.md](README.md) и [README.ru.md](README.ru.md).
+
+## Перед отправкой изменений
+
+Перед созданием запроса на включение изменений (Pull Request) выполните проверки ниже.
+
+Запустите тесты Rust:
 
 ```bash
 cargo test --manifest-path engine/Cargo.toml
 ```
 
-Format Rust sources:
+Проверьте форматирование исходного кода Rust:
 
 ```bash
 cargo fmt --manifest-path engine/Cargo.toml
 ```
 
-Build the desktop application:
+Соберите настольное приложение:
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ```
 
-For Windows and macOS, pass the Qt installation prefix through `CMAKE_PREFIX_PATH` as described in the README.
+В Windows и macOS укажите путь к установленному Qt через `CMAKE_PREFIX_PATH`, как описано в README.
 
-## Scope and safety
+## Требования к изменениям и безопасность
 
-- Keep scanning read-only. Do not add automatic deletion, moving or rewriting of scanned files.
-- Do not follow symbolic links by default.
-- Keep large-scan memory bounded. Avoid retaining every file record when an aggregate or bounded top list is sufficient.
-- Treat cache detection as a heuristic and make the detected path visible to the user.
-- Keep the Rust engine independent from Qt and communicate through the line-delimited JSON output.
-- Add tests for changes to path classification, aggregation and duplicate grouping.
+- Сканирование должно оставаться исключительно читающим. Не добавляйте автоматическое удаление, перемещение или перезапись просканированных файлов.
+- По умолчанию не переходите по символическим ссылкам.
+- Контролируйте потребление памяти при сканировании больших каталогов. Не храните сведения обо всех файлах, если достаточно агрегированной статистики или ограниченного списка самых больших файлов.
+- Определение кэшей является эвристическим. Всегда показывайте пользователю путь, по которому обнаружен предполагаемый кэш.
+- Движок на Rust должен оставаться независимым от Qt. Обмен данными между компонентами выполняется через JSON, где каждая запись занимает отдельную строку (JSON Lines).
+- Добавляйте тесты при изменении классификации путей, агрегации данных или группировки дубликатов.
+
+## Как предложить изменения
+
+1. Создайте форк репозитория.
+2. Внесите изменения в отдельной ветке.
+3. Запустите подходящие тесты и проверьте сборку.
+4. Создайте Pull Request с описанием изменений и причиной, по которой они нужны.
+
+Пожалуйста, прикладывайте к отчётам об ошибках шаги для воспроизведения, ожидаемый результат и фактическое поведение программы. Не добавляйте в публичные отчёты личные данные и содержимое файлов с вашего компьютера.
